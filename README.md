@@ -16,7 +16,7 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
    & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE vitconnect_test;"
    ```
 2. Copy `backend/.env.example` to `backend/.env` and put your PostgreSQL password in it.
-3. From the `backend` folder (the `mvnw.cmd` Maven wrapper is added once the first build is verified):
+3. From the `backend` folder (the first run downloads Maven itself, so you don't need to install it):
    ```powershell
    .\mvnw.cmd spring-boot:run
    ```
