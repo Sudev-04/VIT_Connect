@@ -1,0 +1,5 @@
+# Tests run against a separate database so they never touch your dev data.
+# Create it once:  CREATE DATABASE vitconnect_test;
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/vitconnect_test}
