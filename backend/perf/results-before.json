@@ -1,0 +1,141 @@
+{
+  "params": {
+    "me": "32861",
+    "social": "30000",
+    "author": "32881",
+    "post": "124403"
+  },
+  "results": {
+    "S1": {
+      "title": "People search: popular skill (react), page 1",
+      "median_ms": 32.821,
+      "scans": [
+        "Index Scan (users_pkey)",
+        "Seq Scan (skills)",
+        "Seq Scan (user_skills)"
+      ]
+    },
+    "S2": {
+      "title": "People search: niche skill (skill-200), page 1",
+      "median_ms": 21.653,
+      "scans": [
+        "Index Scan (users_pkey)",
+        "Seq Scan (skills)",
+        "Seq Scan (user_skills)"
+      ]
+    },
+    "S3": {
+      "title": "People search: niche skill, total count",
+      "median_ms": 23.048,
+      "scans": [
+        "Index Only Scan (users_pkey)",
+        "Seq Scan (skills)",
+        "Seq Scan (user_skills)"
+      ]
+    },
+    "S4": {
+      "title": "People search: name contains 'priya iyer', page 1",
+      "median_ms": 14.346,
+      "scans": [
+        "Seq Scan (users)"
+      ]
+    },
+    "F1": {
+      "title": "Feed: first page",
+      "median_ms": 109.494,
+      "scans": [
+        "Seq Scan (posts)",
+        "Seq Scan (users)"
+      ]
+    },
+    "F2": {
+      "title": "Feed: page 500 with OFFSET",
+      "median_ms": 155.886,
+      "scans": [
+        "Seq Scan (posts)",
+        "Seq Scan (users)"
+      ]
+    },
+    "F3": {
+      "title": "Feed: page 500 with cursor (a < x OR (a = x AND b < y))",
+      "median_ms": 107.489,
+      "scans": [
+        "Seq Scan (posts)",
+        "Seq Scan (users)"
+      ]
+    },
+    "F4": {
+      "title": "Feed: page 500 with cursor (row comparison (a, b) < (x, y))",
+      "median_ms": 121.974,
+      "scans": [
+        "Seq Scan (posts)",
+        "Seq Scan (users)"
+      ]
+    },
+    "T1": {
+      "title": "Team finder: open team requests needing 'android'",
+      "median_ms": 57.081,
+      "scans": [
+        "Index Scan (posts_pkey)",
+        "Index Scan (users_pkey)",
+        "Seq Scan (post_skills)",
+        "Seq Scan (skills)"
+      ]
+    },
+    "P1": {
+      "title": "A student's own posts (profile page)",
+      "median_ms": 28.52,
+      "scans": [
+        "Index Scan (users_pkey)",
+        "Seq Scan (posts)"
+      ]
+    },
+    "C1": {
+      "title": "Comments on a post, page 1",
+      "median_ms": 15.272,
+      "scans": [
+        "Index Scan (users_pkey)",
+        "Seq Scan (comments)"
+      ]
+    },
+    "N1": {
+      "title": "Incoming connection requests",
+      "median_ms": 7.574,
+      "scans": [
+        "Index Scan (users_pkey)",
+        "Seq Scan (connections)"
+      ]
+    },
+    "N2": {
+      "title": "Connection between two students (OR form)",
+      "median_ms": 8.606,
+      "scans": [
+        "Seq Scan (connections)"
+      ]
+    },
+    "N3": {
+      "title": "Feed: my connections only, first page (first version: sub-queries)",
+      "median_ms": 73.506,
+      "scans": [
+        "Seq Scan (connections)",
+        "Seq Scan (posts)",
+        "Seq Scan (users)"
+      ]
+    },
+    "N4a": {
+      "title": "Feed: my connections only, step 1: look up connection ids",
+      "median_ms": 14.976,
+      "scans": [
+        "Seq Scan (connections)"
+      ]
+    },
+    "N4b": {
+      "title": "Feed: my connections only, step 2: posts by those ids (final version)",
+      "median_ms": 30.287,
+      "scans": [
+        "Index Scan (users_pkey)",
+        "Seq Scan (posts)"
+      ]
+    }
+  }
+}

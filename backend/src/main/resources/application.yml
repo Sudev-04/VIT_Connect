@@ -15,6 +15,10 @@ spring:
     properties:
       hibernate:
         jdbc.time_zone: UTC
+        # Fixes the "N+1 queries" problem: when a page of 15 posts needs its skills, Hibernate loads
+        # the skills of up to 50 posts in ONE query (WHERE post_id IN (...)) instead of 15 separate ones.
+        # Measured by QueryCountTest: 17 SQL statements per page before, see the test for the limit now.
+        default_batch_fetch_size: 50
   flyway:
     enabled: true
 

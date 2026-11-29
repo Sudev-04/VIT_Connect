@@ -1,0 +1,151 @@
+{
+  "params": {
+    "me": "32861",
+    "social": "30000",
+    "author": "32881",
+    "post": "124403"
+  },
+  "results": {
+    "S1": {
+      "title": "People search: popular skill (react), page 1",
+      "median_ms": 22.157,
+      "scans": [
+        "Bitmap Heap Scan (user_skills)",
+        "Bitmap Index Scan (idx_user_skills_skill)",
+        "Index Scan (users_pkey)",
+        "Seq Scan (skills)"
+      ]
+    },
+    "S2": {
+      "title": "People search: niche skill (skill-200), page 1",
+      "median_ms": 2.833,
+      "scans": [
+        "Bitmap Heap Scan (user_skills)",
+        "Bitmap Index Scan (idx_user_skills_skill)",
+        "Index Scan (users_pkey)",
+        "Seq Scan (skills)"
+      ]
+    },
+    "S3": {
+      "title": "People search: niche skill, total count",
+      "median_ms": 1.886,
+      "scans": [
+        "Bitmap Heap Scan (user_skills)",
+        "Bitmap Index Scan (idx_user_skills_skill)",
+        "Index Only Scan (users_pkey)",
+        "Seq Scan (skills)"
+      ]
+    },
+    "S4": {
+      "title": "People search: name contains 'priya iyer', page 1",
+      "median_ms": 0.674,
+      "scans": [
+        "Bitmap Heap Scan (users)",
+        "Bitmap Index Scan (idx_users_name_trgm)"
+      ]
+    },
+    "F1": {
+      "title": "Feed: first page",
+      "median_ms": 1.004,
+      "scans": [
+        "Index Scan (idx_posts_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "F2": {
+      "title": "Feed: page 500 with OFFSET",
+      "median_ms": 36.43,
+      "scans": [
+        "Index Scan (idx_posts_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "F3": {
+      "title": "Feed: page 500 with cursor (a < x OR (a = x AND b < y))",
+      "median_ms": 13.317,
+      "scans": [
+        "Index Scan (idx_posts_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "F4": {
+      "title": "Feed: page 500 with cursor (row comparison (a, b) < (x, y))",
+      "median_ms": 0.979,
+      "scans": [
+        "Index Scan (idx_posts_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "T1": {
+      "title": "Team finder: open team requests needing 'android'",
+      "median_ms": 25.726,
+      "scans": [
+        "Bitmap Heap Scan (post_skills)",
+        "Bitmap Index Scan (idx_post_skills_skill)",
+        "Index Scan (posts_pkey)",
+        "Index Scan (users_pkey)",
+        "Seq Scan (skills)"
+      ]
+    },
+    "P1": {
+      "title": "A student's own posts (profile page)",
+      "median_ms": 0.16,
+      "scans": [
+        "Index Scan (idx_posts_author_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "C1": {
+      "title": "Comments on a post, page 1",
+      "median_ms": 0.186,
+      "scans": [
+        "Index Scan (idx_comments_post_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "N1": {
+      "title": "Incoming connection requests",
+      "median_ms": 0.155,
+      "scans": [
+        "Index Scan (idx_connections_addressee)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "N2": {
+      "title": "Connection between two students (OR form)",
+      "median_ms": 0.152,
+      "scans": [
+        "Bitmap Heap Scan (connections)",
+        "Bitmap Index Scan (idx_connections_addressee)",
+        "Bitmap Index Scan (idx_connections_requester)"
+      ]
+    },
+    "N3": {
+      "title": "Feed: my connections only, first page (first version: sub-queries)",
+      "median_ms": 138.3,
+      "scans": [
+        "Index Scan (idx_connections_addressee)",
+        "Index Scan (idx_connections_requester)",
+        "Index Scan (idx_posts_created)",
+        "Index Scan (users_pkey)"
+      ]
+    },
+    "N4a": {
+      "title": "Feed: my connections only, step 1: look up connection ids",
+      "median_ms": 0.166,
+      "scans": [
+        "Index Scan (idx_connections_addressee)",
+        "Index Scan (idx_connections_requester)"
+      ]
+    },
+    "N4b": {
+      "title": "Feed: my connections only, step 2: posts by those ids (final version)",
+      "median_ms": 0.466,
+      "scans": [
+        "Bitmap Heap Scan (posts)",
+        "Bitmap Index Scan (idx_posts_author_created)",
+        "Index Scan (users_pkey)"
+      ]
+    }
+  }
+}

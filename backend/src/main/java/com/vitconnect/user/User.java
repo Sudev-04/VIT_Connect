@@ -1,6 +1,7 @@
 package com.vitconnect.user;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -69,13 +70,14 @@ public class User {
 
     @PrePersist
     void onCreate() {
-        createdAt = Instant.now();
+        // Truncated to microseconds: that's what PostgreSQL stores, so the object and the row always match.
+        createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         updatedAt = createdAt;
     }
 
     @PreUpdate
     void onUpdate() {
-        updatedAt = Instant.now();
+        updatedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public Long getId() { return id; }

@@ -3,10 +3,24 @@
 A networking platform for students across all VIT campuses (Vellore, Chennai, AP, Bhopal):
 find people by skill, connect, chat in real time, post to a feed, and form hackathon/project teams.
 
-- **backend/**: Java 21, Spring Boot, Spring Security (JWT), PostgreSQL, Flyway, WebSocket (STOMP)
-- **mobile/**: React Native + Expo (Android) *(coming on Day 3)*
+- **backend/**: Java 21, Spring Boot 3.5, Spring Security (JWT), PostgreSQL, Flyway, WebSocket (STOMP)
+- **mobile/**: React Native + Expo (Android) *(in progress)*
 
-> Work in progress. This README is expanded on Day 4 with architecture, load-test results and screenshots.
+> Work in progress. This README is expanded with architecture, load-test results and screenshots as the build finishes.
+
+## Highlights
+
+- **Measured query optimisation:** feed first page 109 ms → 1 ms, name search 14 ms → 0.7 ms, N+1 queries
+  17 → 3 statements per page, on 60k students and 200k posts. Method and full results:
+  [docs/query-optimisation.md](docs/query-optimisation.md).
+- **Cursor (keyset) pagination** for the feed: page 500 is as fast as page 1.
+- **Concurrency-safe counters and constraints:** likes are idempotent (`ON CONFLICT DO NOTHING`), counters use
+  atomic `SET n = n + 1` updates, and a unique index stops duplicate connection requests even when two students
+  click at the same instant.
+- **One error format everywhere** ([RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457)), including
+  security errors.
+- **30 integration tests** against a real PostgreSQL database, including tests that fail the build if the
+  number of SQL queries per request grows.
 
 ## Run the backend locally (Windows)
 
@@ -24,7 +38,7 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
 
 Run the tests with `.\mvnw.cmd test`.
 
-## API so far
+## API
 
 | Method | Path | What it does |
 |---|---|---|
@@ -36,8 +50,21 @@ Run the tests with `.\mvnw.cmd test`.
 | GET | `/api/users/{id}` | Another student's profile |
 | GET | `/api/users?q=&skill=&campus=&branch=&year=` | Search students across campuses |
 | GET | `/api/skills?prefix=` | Skill autocomplete |
+| POST | `/api/connections/users/{userId}` | Send a connection request (accepts theirs if they already asked) |
+| POST | `/api/connections/{id}/accept` | Accept a request |
+| DELETE | `/api/connections/{id}` | Decline, cancel or remove a connection |
+| GET | `/api/connections` | My connections |
+| GET | `/api/connections/requests` (`/sent`) | Requests I received (sent) |
+| GET | `/api/connections/status/{userId}` | My connection status with a student |
+| GET | `/api/posts?type=&campus=&skill=&authorId=&connectionsOnly=&teamStatus=&before=&limit=` | The feed, newest first, cursor-paged |
+| POST | `/api/posts` | Create a post or a team request |
+| GET / DELETE | `/api/posts/{id}` | Get or delete a post |
+| PATCH | `/api/posts/{id}/team-status` | Open or close my team request |
+| POST / DELETE | `/api/posts/{id}/like` | Like / unlike (idempotent) |
+| GET / POST | `/api/posts/{id}/comments` | List / add comments |
+| DELETE | `/api/comments/{id}` | Delete my comment (or any comment on my post) |
 
-Every error comes back in one format ([RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457)):
+Every error comes back in one format:
 
 ```json
 { "type": "about:blank", "title": "Not Found", "status": 404, "detail": "User not found", "instance": "/api/users/99" }

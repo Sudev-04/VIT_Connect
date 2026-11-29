@@ -1,10 +1,6 @@
 package com.vitconnect.user;
 
-import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -21,11 +17,11 @@ public class UserService {
     private static final int MAX_PAGE_SIZE = 50;
 
     private final UserRepository users;
-    private final SkillRepository skills;
+    private final SkillService skillService;
 
-    public UserService(UserRepository users, SkillRepository skills) {
+    public UserService(UserRepository users, SkillService skillService) {
         this.users = users;
-        this.skills = skills;
+        this.skillService = skillService;
     }
 
     @Transactional(readOnly = true)
@@ -43,7 +39,7 @@ public class UserService {
         user.setGithubUrl(blankToNull(req.githubUrl()));
         user.setLinkedinUrl(blankToNull(req.linkedinUrl()));
         if (req.skills() != null) {
-            user.setSkills(resolveSkills(req.skills()));
+            user.setSkills(skillService.resolve(req.skills()));
         }
         // No save() call needed: the entity is "managed" inside this transaction,
         // so Hibernate writes the changes when the transaction commits.
@@ -67,25 +63,11 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<String> suggestSkills(String prefix) {
-        String p = Skill.normalize(prefix == null ? "" : prefix);
-        return skills.findTop10ByNameStartingWithOrderByNameAsc(p).stream().map(Skill::getName).toList();
+        return skillService.suggest(prefix);
     }
 
     User loadWithSkills(Long userId) {
         return users.findWithSkillsById(userId).orElseThrow(() -> ApiException.notFound("User not found"));
-    }
-
-    /** Re-use skills that already exist; create only the new ones. */
-    private Set<Skill> resolveSkills(List<String> rawNames) {
-        Set<String> names = rawNames.stream().map(Skill::normalize).filter(s -> !s.isEmpty())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        Set<Skill> result = new HashSet<>(skills.findByNameIn(names));
-        Set<String> existing = result.stream().map(Skill::getName).collect(Collectors.toSet());
-        names.stream()
-                .filter(n -> !existing.contains(n))
-                .map(n -> skills.save(new Skill(n)))
-                .forEach(result::add);
-        return result;
     }
 
     private static String blankToNull(String s) {
