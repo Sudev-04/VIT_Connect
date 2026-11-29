@@ -19,7 +19,10 @@ public class SkillService {
         this.skills = skills;
     }
 
-    /** Re-uses skills that already exist and creates only the new ones (names are normalised first). */
+    /**
+     * Normalises the names, creates any that don't exist yet (safely, even if other requests are
+     * creating the same skill at the same moment), then loads them all.
+     */
     @Transactional
     public Set<Skill> resolve(List<String> rawNames) {
         if (rawNames == null || rawNames.isEmpty()) {
@@ -27,13 +30,9 @@ public class SkillService {
         }
         Set<String> names = rawNames.stream().map(Skill::normalize).filter(s -> !s.isEmpty())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        Set<Skill> result = new HashSet<>(skills.findByNameIn(names));
-        Set<String> existing = result.stream().map(Skill::getName).collect(Collectors.toSet());
-        names.stream()
-                .filter(n -> !existing.contains(n))
-                .map(n -> skills.save(new Skill(n)))
-                .forEach(result::add);
-        return result;
+        Set<String> existing = skills.findByNameIn(names).stream().map(Skill::getName).collect(Collectors.toSet());
+        names.stream().filter(n -> !existing.contains(n)).forEach(skills::insertIfMissing);
+        return new HashSet<>(skills.findByNameIn(names));
     }
 
     @Transactional(readOnly = true)

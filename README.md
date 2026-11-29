@@ -4,12 +4,13 @@ A networking platform for students across all VIT campuses (Vellore, Chennai, AP
 find people by skill, connect, chat in real time, post to a feed, and form hackathon/project teams.
 
 - **backend/**: Java 21, Spring Boot 3.5, Spring Security (JWT), PostgreSQL, Flyway, WebSocket (STOMP)
-- **mobile/**: React Native + Expo (Android) *(in progress)*
-
-> Work in progress. This README is expanded with architecture, load-test results and screenshots as the build finishes.
+- **mobile/**: React Native + Expo (Android), live chat and notifications over the same WebSocket
 
 ## Highlights
 
+- **Load-tested with k6:** 500 concurrent WebSocket chat users plus 50 REST requests/second on a single 2-vCPU
+  machine. Chat delivery p95 16 ms, REST p95 15 ms, 0 HTTP errors. The load test also found a real race condition,
+  now fixed and covered by a concurrency test. Details: [docs/load-test.md](docs/load-test.md).
 - **Measured query optimisation:** feed first page 109 ms → 1 ms, name search 14 ms → 0.7 ms, N+1 queries
   17 → 3 statements per page, on 60k students and 200k posts. Method and full results:
   [docs/query-optimisation.md](docs/query-optimisation.md).
@@ -23,8 +24,8 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
   immediately; notifications are created and pushed live in the background (`@Async` + after-commit events).
 - **One error format everywhere** ([RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457)), including
   security errors.
-- **38 integration tests** against a real PostgreSQL database, including end-to-end WebSocket tests and tests
-  that fail the build if the number of SQL queries per request grows.
+- **41 integration tests** against a real PostgreSQL database: end-to-end WebSocket tests, concurrency tests
+  that fire 20 simultaneous requests, and tests that fail the build if the number of SQL queries per request grows.
 
 ## Run the backend locally (Windows)
 
@@ -41,6 +42,14 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
 4. Open http://localhost:8080/swagger-ui.html to try the API.
 
 Run the tests with `.\mvnw.cmd test`.
+
+## Run the app on your phone (Expo Go)
+
+1. Start the backend (above). Allow Java through Windows Firewall when asked.
+2. Find your laptop's IP with `ipconfig` (IPv4 Address). On the phone's browser, `http://<IP>:8080/actuator/health`
+   should show `{"status":"UP"}`. If it doesn't, the network blocks phone-to-laptop traffic: use your phone's hotspot.
+3. In `mobile/`: copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL=http://<IP>:8080`.
+4. `npm install`, then `npx expo start`, and scan the QR code with the Expo Go app.
 
 ## API
 
