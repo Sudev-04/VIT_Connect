@@ -17,10 +17,14 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
 - **Concurrency-safe counters and constraints:** likes are idempotent (`ON CONFLICT DO NOTHING`), counters use
   atomic `SET n = n + 1` updates, and a unique index stops duplicate connection requests even when two students
   click at the same instant.
+- **Real-time chat over WebSocket (STOMP)**: 1:1 and group chats, JWT checked on CONNECT, and messages
+  pushed to members only after they're committed to the database.
+- **Asynchronous notifications on a dedicated thread pool**: likes, comments and connection requests return
+  immediately; notifications are created and pushed live in the background (`@Async` + after-commit events).
 - **One error format everywhere** ([RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457)), including
   security errors.
-- **30 integration tests** against a real PostgreSQL database, including tests that fail the build if the
-  number of SQL queries per request grows.
+- **38 integration tests** against a real PostgreSQL database, including end-to-end WebSocket tests and tests
+  that fail the build if the number of SQL queries per request grows.
 
 ## Run the backend locally (Windows)
 
@@ -63,6 +67,25 @@ Run the tests with `.\mvnw.cmd test`.
 | POST / DELETE | `/api/posts/{id}/like` | Like / unlike (idempotent) |
 | GET / POST | `/api/posts/{id}/comments` | List / add comments |
 | DELETE | `/api/comments/{id}` | Delete my comment (or any comment on my post) |
+| GET | `/api/conversations` | My chats, with last message and unread count |
+| POST | `/api/conversations/direct/{userId}` | Open my 1:1 chat with a connection |
+| POST | `/api/conversations/groups` | Create a group chat with my connections |
+| GET / POST | `/api/conversations/{id}/messages` | History (newest first, `?before=`) / send |
+| POST | `/api/conversations/{id}/read` | Mark messages as read |
+| GET | `/api/notifications` | My notifications |
+| GET | `/api/notifications/unread-count` | Unread badge count |
+| POST | `/api/notifications/{id}/read`, `/api/notifications/read-all` | Mark as read |
+
+### Real-time (WebSocket + STOMP)
+
+Connect to `ws://<host>:8080/ws` and send the JWT in the STOMP `CONNECT` frame as `Authorization: Bearer <token>`.
+
+| Direction | Destination | What |
+|---|---|---|
+| send | `/app/chat.send` | `{"conversationId": 5, "content": "hi"}` |
+| subscribe | `/user/queue/messages` | New messages in any of my chats |
+| subscribe | `/user/queue/notifications` | Likes, comments, connection requests |
+| subscribe | `/user/queue/errors` | Why a message I sent was rejected |
 
 Every error comes back in one format:
 
