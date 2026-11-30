@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
 
 import { api, setToken, setUnauthorizedHandler } from './api';
+import * as storage from './storage';
 
 const TOKEN_KEY = 'vitconnect.token';
 const AuthContext = createContext(null);
 
 /**
  * Keeps the logged-in student and their JWT. The token is stored in the phone's secure storage
- * (Android Keystore), so the student stays logged in after closing the app.
+ * (Android Keystore; localStorage on the web version), so the student stays logged in after closing the app.
  */
 export function AuthProvider({ children }) {
   const [token, setTokenState] = useState(null);
@@ -18,8 +18,8 @@ export function AuthProvider({ children }) {
   const applyToken = useCallback(async (value) => {
     setToken(value);
     setTokenState(value);
-    if (value) await SecureStore.setItemAsync(TOKEN_KEY, value);
-    else await SecureStore.deleteItemAsync(TOKEN_KEY);
+    if (value) await storage.setItem(TOKEN_KEY, value);
+    else await storage.removeItem(TOKEN_KEY);
   }, []);
 
   const logout = useCallback(async () => {
@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => logout());
     (async () => {
       try {
-        const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+        const saved = await storage.getItem(TOKEN_KEY);
         if (saved) {
           setToken(saved);
           setUser(await api('/api/users/me'));

@@ -9,6 +9,7 @@ import javax.crypto.SecretKey;
 import org.springframework.stereotype.Service;
 
 import com.vitconnect.common.config.AppProperties;
+import com.vitconnect.user.Role;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -31,11 +32,12 @@ public class JwtService {
         this.key = Keys.hmacShaKeyFor(config.secret().getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(Long userId, String email) {
+    public String generateToken(Long userId, String email, Role role) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("email", email)
+                .claim("role", role.name())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(config.expiration())))
                 .signWith(key)
@@ -49,7 +51,9 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-        return new AuthUser(Long.valueOf(claims.getSubject()), claims.get("email", String.class));
+        String role = claims.get("role", String.class);
+        return new AuthUser(Long.valueOf(claims.getSubject()), claims.get("email", String.class),
+                role == null ? Role.STUDENT : Role.valueOf(role));
     }
 
     public long expirationSeconds() {

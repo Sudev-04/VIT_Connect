@@ -62,6 +62,14 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "skill_id"))
     private Set<Skill> skills = new HashSet<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.STUDENT;
+
+    /** When an admin banned this account; null while the account is active. */
+    @Column(name = "banned_at")
+    private Instant bannedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -101,6 +109,12 @@ public class User {
     public void setLinkedinUrl(String linkedinUrl) { this.linkedinUrl = linkedinUrl; }
     public Set<Skill> getSkills() { return skills; }
     public void setSkills(Set<Skill> skills) { this.skills = skills; }
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
+    public boolean isAdmin() { return role == Role.ADMIN; }
+    public Instant getBannedAt() { return bannedAt; }
+    public void setBannedAt(Instant bannedAt) { this.bannedAt = bannedAt; }
+    public boolean isBanned() { return bannedAt != null; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

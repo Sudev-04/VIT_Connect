@@ -78,6 +78,9 @@ export default function Me() {
           VIT {campusLabel(user.campus)}{user.branch ? ` · ${user.branch}` : ''}{user.graduationYear ? ` · ${user.graduationYear}` : ''}
         </Text>
         <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{user.email}</Text>
+        {user.role === 'ADMIN' && (
+          <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12, marginTop: space.sm }}>🛡️ ADMIN</Text>
+        )}
         {user.bio ? <Text style={{ marginTop: space.md, textAlign: 'center', color: colors.text }}>{user.bio}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: space.md }}>
           {user.skills.length ? user.skills.map((s) => <Chip key={s} label={s} />)

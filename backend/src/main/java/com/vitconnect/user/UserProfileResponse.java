@@ -15,12 +15,14 @@ public record UserProfileResponse(
         String githubUrl,
         String linkedinUrl,
         List<String> skills,
+        Role role,
         Instant createdAt) {
 
     public static UserProfileResponse from(User u) {
         return new UserProfileResponse(u.getId(), u.getEmail(), u.getFullName(), u.getCampus(), u.getBranch(),
                 u.getGraduationYear(), u.getBio(), u.getGithubUrl(), u.getLinkedinUrl(),
                 u.getSkills().stream().map(Skill::getName).sorted().toList(),
+                u.getRole(),
                 u.getCreatedAt());
     }
 }

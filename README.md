@@ -2,9 +2,13 @@
 
 A networking platform for students across all VIT campuses (Vellore, Chennai, AP, Bhopal):
 find people by skill, connect, chat in real time, post to a feed, and form hackathon/project teams.
+Admins moderate the platform from an in-app console.
 
-- **backend/**: Java 21, Spring Boot 3.5, Spring Security (JWT), PostgreSQL, Flyway, WebSocket (STOMP)
-- **mobile/**: React Native + Expo (Android), live chat and notifications over the same WebSocket
+- **backend/**: Java 21, Spring Boot 3.5, Spring Security (JWT + roles), PostgreSQL, Flyway, WebSocket (STOMP)
+- **mobile/**: React Native + Expo (Android, plus a web build), live chat and notifications over the same WebSocket
+
+**Live demo:** https://vit-connect-sudev.onrender.com (free hosting: if nobody has used it for 15 minutes,
+the first load takes about 2 minutes while the server wakes up). Deployment guide: [docs/deploy.md](docs/deploy.md).
 
 ## Highlights
 
@@ -22,9 +26,14 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
   pushed to members only after they're committed to the database.
 - **Asynchronous notifications on a dedicated thread pool**: likes, comments and connection requests return
   immediately; notifications are created and pushed live in the background (`@Async` + after-commit events).
+- **Role-based access control and moderation:** admins (set by the `ADMIN_EMAILS` setting, never by sign-up)
+  get an in-app console with platform stats, a searchable list of all accounts, ban/unban, account deletion and
+  deletion of any post or comment. A ban takes effect on the very next request, even though JWTs are stateless:
+  banned ids are kept in an in-memory deny-list checked by the JWT filter and on every WebSocket frame. Every
+  admin action is written to an audit log. Admins deliberately cannot read private chats.
 - **One error format everywhere** ([RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457)), including
   security errors.
-- **41 integration tests** against a real PostgreSQL database: end-to-end WebSocket tests, concurrency tests
+- **51 integration tests** against a real PostgreSQL database: end-to-end WebSocket tests, concurrency tests
   that fire 20 simultaneous requests, and tests that fail the build if the number of SQL queries per request grows.
 
 ## Run the backend locally (Windows)
@@ -34,7 +43,8 @@ find people by skill, connect, chat in real time, post to a feed, and form hacka
    & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE vitconnect;"
    & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE vitconnect_test;"
    ```
-2. Copy `backend/.env.example` to `backend/.env` and put your PostgreSQL password in it.
+2. Copy `backend/.env.example` to `backend/.env` and put your PostgreSQL password in it. Put your own VIT
+   email in `ADMIN_EMAILS` to get the Admin tab.
 3. From the `backend` folder (the first run downloads Maven itself, so you don't need to install it):
    ```powershell
    .\mvnw.cmd spring-boot:run
@@ -71,11 +81,11 @@ Run the tests with `.\mvnw.cmd test`.
 | GET | `/api/connections/status/{userId}` | My connection status with a student |
 | GET | `/api/posts?type=&campus=&skill=&authorId=&connectionsOnly=&teamStatus=&before=&limit=` | The feed, newest first, cursor-paged |
 | POST | `/api/posts` | Create a post or a team request |
-| GET / DELETE | `/api/posts/{id}` | Get or delete a post |
+| GET / DELETE | `/api/posts/{id}` | Get a post / delete it (author, or any post for admins) |
 | PATCH | `/api/posts/{id}/team-status` | Open or close my team request |
 | POST / DELETE | `/api/posts/{id}/like` | Like / unlike (idempotent) |
 | GET / POST | `/api/posts/{id}/comments` | List / add comments |
-| DELETE | `/api/comments/{id}` | Delete my comment (or any comment on my post) |
+| DELETE | `/api/comments/{id}` | Delete my comment, any comment on my post, or any comment for admins |
 | GET | `/api/conversations` | My chats, with last message and unread count |
 | POST | `/api/conversations/direct/{userId}` | Open my 1:1 chat with a connection |
 | POST | `/api/conversations/groups` | Create a group chat with my connections |
@@ -84,6 +94,16 @@ Run the tests with `.\mvnw.cmd test`.
 | GET | `/api/notifications` | My notifications |
 | GET | `/api/notifications/unread-count` | Unread badge count |
 | POST | `/api/notifications/{id}/read`, `/api/notifications/read-all` | Mark as read |
+
+### Admin (`ROLE_ADMIN` only; students get 403)
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/admin/stats` | Users, bans, posts, comments, messages, users per campus |
+| GET | `/api/admin/users?q=&bannedOnly=&page=` | Every account with email, role, ban status and post count |
+| POST | `/api/admin/users/{id}/ban`, `/unban` | Ban (logs them out immediately) / lift a ban |
+| DELETE | `/api/admin/users/{id}` | Delete an account and everything it posted |
+| GET | `/api/admin/actions` | Audit log of admin actions, newest first |
 
 ### Real-time (WebSocket + STOMP)
 

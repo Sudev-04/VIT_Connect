@@ -3,3 +3,5 @@
 spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/vitconnect_test}
+app:
+  admin-emails: test.admin@vitapstudent.ac.in, second.admin@vitapstudent.ac.in

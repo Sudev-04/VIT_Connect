@@ -63,9 +63,9 @@ public class PostController {
 
     @DeleteMapping("/{postId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete my post")
+    @Operation(summary = "Delete a post (your own, or any post if you are an admin)")
     public void delete(@AuthenticationPrincipal AuthUser me, @PathVariable Long postId) {
-        service.delete(me.id(), postId);
+        service.delete(me, postId);
     }
 
     @PatchMapping("/{postId}/team-status")

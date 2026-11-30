@@ -9,6 +9,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.vitconnect.admin.AdminAction;
+import com.vitconnect.admin.AuditLog;
+import com.vitconnect.auth.AuthUser;
 import com.vitconnect.common.error.ApiException;
 import com.vitconnect.connection.ConnectionRepository;
 import com.vitconnect.post.PostSmallDtos.LikeResponse;
@@ -29,15 +32,18 @@ public class PostService {
     private final ConnectionRepository connections;
     private final SkillService skillService;
     private final ApplicationEventPublisher events;
+    private final AuditLog auditLog;
 
     public PostService(PostRepository posts, PostFeedRepository feedRepository, UserRepository users,
-            ConnectionRepository connections, SkillService skillService, ApplicationEventPublisher events) {
+            ConnectionRepository connections, SkillService skillService, ApplicationEventPublisher events,
+            AuditLog auditLog) {
         this.posts = posts;
         this.feedRepository = feedRepository;
         this.users = users;
         this.connections = connections;
         this.skillService = skillService;
         this.events = events;
+        this.auditLog = auditLog;
     }
 
     @Transactional
@@ -89,11 +95,23 @@ public class PostService {
         return new FeedResponse(items, nextCursor);
     }
 
+    /** Authors can delete their own posts; admins can delete any post (and that is audited). */
     @Transactional
-    public void delete(Long me, Long postId) {
-        Post post = posts.findById(postId).orElseThrow(PostService::notFound);
-        requireAuthor(post, me, "You can only delete your own posts");
+    public void delete(AuthUser me, Long postId) {
+        Post post = posts.findDetailedById(postId).orElseThrow(PostService::notFound);
+        boolean isAuthor = post.getAuthor().getId().equals(me.id());
+        if (!isAuthor && !me.isAdmin()) {
+            throw ApiException.forbidden("You can only delete your own posts");
+        }
+        if (!isAuthor) {
+            auditLog.record(me, AdminAction.Type.DELETE_POST, "POST", postId,
+                    "Deleted a post by " + post.getAuthor().getFullName() + ": \"" + preview(post.getContent()) + "\"");
+        }
         posts.delete(post); // likes, comments and skill links are removed by ON DELETE CASCADE
+    }
+
+    private static String preview(String text) {
+        return text.length() <= 80 ? text : text.substring(0, 77) + "...";
     }
 
     @Transactional

@@ -21,6 +21,11 @@ final class UserSpecifications {
                 : cb.like(cb.lower(root.get("fullName")), "%" + q.trim().toLowerCase(Locale.ROOT) + "%");
     }
 
+    /** Banned accounts don't show up in people search. */
+    static Specification<User> notBanned() {
+        return (root, query, cb) -> cb.isNull(root.get("bannedAt"));
+    }
+
     static Specification<User> hasSkill(String skill) {
         return (root, query, cb) -> {
             if (isBlank(skill)) {

@@ -1,7 +1,8 @@
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import WakeBanner from '../components/WakeBanner';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { RealtimeProvider } from '../lib/realtime';
 import { colors } from '../lib/theme';
@@ -38,12 +39,22 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  return (
+  const app = (
     <AuthProvider>
       <RealtimeProvider>
         <StatusBar style="dark" />
         <RootNavigator />
+        <WakeBanner />
       </RealtimeProvider>
     </AuthProvider>
+  );
+  if (Platform.OS !== 'web') return app;
+  // In a desktop browser, show the app in a phone-width column instead of stretching it across the screen.
+  return (
+    <View style={{ flex: 1, backgroundColor: '#E8EAF2' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', backgroundColor: colors.bg }}>
+        {app}
+      </View>
+    </View>
   );
 }

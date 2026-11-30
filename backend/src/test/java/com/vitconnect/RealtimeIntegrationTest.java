@@ -86,7 +86,8 @@ class RealtimeIntegrationTest {
                 s.disconnect();
             }
         });
-        jdbc.execute("TRUNCATE users, skills, posts, connections, conversations, notifications RESTART IDENTITY CASCADE");
+        // No RESTART IDENTITY: ids keep increasing, as in production, so a banned id is never handed to a new user.
+        jdbc.execute("TRUNCATE users, skills, posts, connections, conversations, notifications, admin_actions CASCADE");
     }
 
     @Test
@@ -140,6 +141,24 @@ class RealtimeIntegrationTest {
     void webSocketRefusesMissingOrInvalidTokens() {
         assertThatThrownBy(() -> connectWs(null)).isInstanceOf(ExecutionException.class);
         assertThatThrownBy(() -> connectWs("not.a.valid.token")).isInstanceOf(ExecutionException.class);
+    }
+
+    @Test
+    void bannedUserIsCutOffFromLiveChatImmediately() throws Exception {
+        Student admin = register("Test Admin", "test.admin@vitapstudent.ac.in", "AP");
+        Student asha = register("Asha Rao", "asha.rt5@vitapstudent.ac.in", "AP");
+        Student ravi = register("Ravi Kumar", "ravi.rt5@vitapstudent.ac.in", "AP");
+        connect(asha, ravi);
+        long cid = call(HttpMethod.POST, "/api/conversations/direct/" + ravi.id(), asha, null).get("id").asLong();
+        StompSession ashaWs = connectWs(asha.token());
+        BlockingQueue<JsonNode> raviInbox = subscribe(connectWs(ravi.token()), "/user/queue/messages");
+
+        call(HttpMethod.POST, "/api/admin/users/" + asha.id() + "/ban", admin, null);
+        ashaWs.send("/app/chat.send", Map.of("conversationId", cid, "content", "sent after the ban"));
+
+        assertThat(raviInbox.poll(1, TimeUnit.SECONDS)).as("an open connection can't send once banned").isNull();
+        assertThatThrownBy(() -> connectWs(asha.token())).as("and can't reconnect")
+                .isInstanceOf(ExecutionException.class);
     }
 
     @Test

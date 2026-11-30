@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import PostCard from '../../components/PostCard';
 import { Avatar, Button, Card, ErrorText, Input, Loading } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { confirm } from '../../lib/confirm';
 import { timeAgo } from '../../lib/format';
 import { colors, space } from '../../lib/theme';
 
-/** A post with its comments. Authors can close their team request or delete the post. */
+/** A post with its comments. Authors can close their team request or delete the post; admins can delete anything. */
 export default function PostDetail() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function PostDetail() {
   }
 
   async function deleteComment(commentId) {
+    if (!(await confirm('Delete this comment?'))) return;
     try {
       await api(`/api/comments/${commentId}`, { method: 'DELETE' });
       await load();
@@ -64,22 +66,19 @@ export default function PostDetail() {
     }
   }
 
-  function deletePost() {
-    Alert.alert('Delete post?', 'This also removes its likes and comments.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        try {
-          await api(`/api/posts/${id}`, { method: 'DELETE' });
-          router.back();
-        } catch (e) {
-          setError(e.message);
-        }
-      } },
-    ]);
+  async function deletePost() {
+    if (!(await confirm('Delete post?', 'This also removes its likes and comments.'))) return;
+    try {
+      await api(`/api/posts/${id}`, { method: 'DELETE' });
+      router.back();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   if (!post) return error ? <ErrorText>{error}</ErrorText> : <Loading />;
   const mine = post.author.id === user?.id;
+  const isAdmin = user?.role === 'ADMIN';
 
   return (
     <FlatList
@@ -90,13 +89,13 @@ export default function PostDetail() {
       ListHeaderComponent={
         <View>
           <PostCard key={`${post.id}-${post.likeCount}`} post={post} />
-          {mine && (
+          {(mine || isAdmin) && (
             <View style={{ flexDirection: 'row', marginBottom: space.md }}>
-              {post.type === 'TEAM_REQUEST' && (
+              {mine && post.type === 'TEAM_REQUEST' && (
                 <Button small variant="secondary" title={post.teamStatus === 'OPEN' ? 'Mark team as full' : 'Reopen team'}
                   onPress={toggleTeam} style={{ marginRight: space.sm }} />
               )}
-              <Button small variant="danger" title="Delete post" onPress={deletePost} />
+              <Button small variant="danger" title={mine ? 'Delete post' : 'Delete post (admin)'} onPress={deletePost} />
             </View>
           )}
           <ErrorText>{error}</ErrorText>
@@ -115,7 +114,7 @@ export default function PostDetail() {
               {item.author.fullName} <Text style={{ fontWeight: '400', color: colors.muted, fontSize: 12 }}>· {timeAgo(item.createdAt)}</Text>
             </Text>
             <Text style={{ marginTop: 2, color: colors.text }}>{item.content}</Text>
-            {(item.author.id === user?.id || mine) && (
+            {(item.author.id === user?.id || mine || isAdmin) && (
               <Pressable onPress={() => deleteComment(item.id)}>
                 <Text style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>Delete</Text>
               </Pressable>

@@ -20,3 +20,6 @@ mobile/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Files the Claude desktop app drops in the project folder
+Claude outputs/

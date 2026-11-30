@@ -17,6 +17,7 @@ import io.jsonwebtoken.JwtException;
  * Checks the JWT when a WebSocket client sends its STOMP CONNECT frame. Browsers and React Native
  * can't set headers on the WebSocket handshake itself, so the token travels in the CONNECT frame.
  * A connection without a valid token is refused before it can subscribe or send anything.
+ * Banned accounts are refused too, and an already-open connection stops working once its user is banned.
  */
 @Component
 public class StompAuthInterceptor implements ChannelInterceptor {
@@ -24,21 +25,32 @@ public class StompAuthInterceptor implements ChannelInterceptor {
     private static final String PREFIX = "Bearer ";
 
     private final JwtService jwtService;
+    private final AccountGuard accountGuard;
 
-    public StompAuthInterceptor(JwtService jwtService) {
+    public StompAuthInterceptor(JwtService jwtService, AccountGuard accountGuard) {
         this.jwtService = jwtService;
+        this.accountGuard = accountGuard;
     }
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-        if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
+        if (accessor == null) {
+            return message;
+        }
+        if (accessor.getUser() instanceof StompPrincipal p && accountGuard.isBlocked(p.userId())) {
+            throw new MessagingException("Account suspended");
+        }
+        if (StompCommand.CONNECT.equals(accessor.getCommand())) {
             String header = accessor.getFirstNativeHeader("Authorization");
             if (header == null || !header.startsWith(PREFIX)) {
                 throw new MessagingException("Missing token");
             }
             try {
                 AuthUser user = jwtService.parse(header.substring(PREFIX.length()));
+                if (accountGuard.isBlocked(user.id())) {
+                    throw new MessagingException("Account suspended");
+                }
                 accessor.setUser(new StompPrincipal(user.id()));
             } catch (JwtException | IllegalArgumentException ex) {
                 throw new MessagingException("Invalid token");

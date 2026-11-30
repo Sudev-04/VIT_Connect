@@ -51,6 +51,7 @@ public class UserService {
             String branch, Integer year, int page, int size) {
         Specification<User> spec = Specification.allOf(
                 UserSpecifications.notUser(currentUserId),
+                UserSpecifications.notBanned(),
                 UserSpecifications.nameContains(q),
                 UserSpecifications.hasSkill(skill),
                 UserSpecifications.onCampus(campus),

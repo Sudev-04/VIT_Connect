@@ -48,7 +48,8 @@ class ConcurrencyIntegrationTest {
 
     @AfterEach
     void cleanUp() {
-        jdbc.execute("TRUNCATE users, skills, posts, connections, conversations, notifications RESTART IDENTITY CASCADE");
+        // No RESTART IDENTITY: ids keep increasing, as in production (a banned id is never reused).
+        jdbc.execute("TRUNCATE users, skills, posts, connections, conversations, notifications, admin_actions CASCADE");
     }
 
     @Test

@@ -51,11 +51,21 @@ public abstract class IntegrationTest {
     protected Student student(String name, Campus campus) throws Exception {
         String email = name.toLowerCase(Locale.ROOT).replace(' ', '.') + SEQ.incrementAndGet() + "@"
                 + campus.emailDomain();
+        return register(email, name, campus);
+    }
+
+    /** Signs up with an exact email (password "password123"). */
+    protected Student register(String email, String name, Campus campus) throws Exception {
         String body = json.writeValueAsString(Map.of(
                 "email", email, "password", "password123", "fullName", name, "campus", campus.name()));
         JsonNode res = read(mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(body)).andExpect(status().isCreated()));
         return new Student(res.at("/user/id").asLong(), name, res.get("token").asText());
+    }
+
+    /** Signs up the admin listed in app.admin-emails (application-test.yml). */
+    protected Student admin() throws Exception {
+        return register("test.admin@vitapstudent.ac.in", "Test Admin", Campus.AP);
     }
 
     protected Student student(String name) throws Exception {

@@ -50,8 +50,8 @@ public class CommentController {
 
     @DeleteMapping("/comments/{commentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete a comment (yours, or any comment on your post)")
+    @Operation(summary = "Delete a comment (yours, any comment on your post, or any comment if you are an admin)")
     public void delete(@AuthenticationPrincipal AuthUser me, @PathVariable Long commentId) {
-        service.delete(me.id(), commentId);
+        service.delete(me, commentId);
     }
 }

@@ -1,5 +1,6 @@
 package com.vitconnect.user;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -19,4 +20,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @EntityGraph(attributePaths = "skills")
     @Query("select u from User u where u.id = :id")
     Optional<User> findWithSkillsById(@Param("id") Long id);
+
+    @Query("select u.id from User u where u.bannedAt is not null")
+    List<Long> findBannedIds();
 }

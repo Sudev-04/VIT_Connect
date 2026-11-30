@@ -6,6 +6,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.vitconnect.admin.AdminAction;
+import com.vitconnect.admin.AuditLog;
+import com.vitconnect.auth.AuthUser;
 import com.vitconnect.comment.CommentDtos.CommentResponse;
 import com.vitconnect.comment.CommentDtos.PostCommentedEvent;
 import com.vitconnect.common.PageResponse;
@@ -23,13 +26,15 @@ public class CommentService {
     private final PostRepository posts;
     private final UserRepository users;
     private final ApplicationEventPublisher events;
+    private final AuditLog auditLog;
 
     public CommentService(CommentRepository comments, PostRepository posts, UserRepository users,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, AuditLog auditLog) {
         this.comments = comments;
         this.posts = posts;
         this.users = users;
         this.events = events;
+        this.auditLog = auditLog;
     }
 
     @Transactional
@@ -53,16 +58,22 @@ public class CommentService {
         return PageResponse.from(comments.findByPost(postId, pageable), CommentResponse::from);
     }
 
-    /** The comment's author can delete it, and so can the author of the post it's on. */
+    /** The comment's author can delete it, so can the author of the post it's on, and so can an admin. */
     @Transactional
-    public void delete(Long me, Long commentId) {
+    public void delete(AuthUser me, Long commentId) {
         Comment comment = comments.findById(commentId)
                 .orElseThrow(() -> ApiException.notFound("Comment not found"));
         Long postId = comment.getPost().getId();
-        boolean isCommentAuthor = comment.getAuthor().getId().equals(me);
-        boolean isPostAuthor = comment.getPost().getAuthor().getId().equals(me);
-        if (!isCommentAuthor && !isPostAuthor) {
+        boolean isCommentAuthor = comment.getAuthor().getId().equals(me.id());
+        boolean isPostAuthor = comment.getPost().getAuthor().getId().equals(me.id());
+        if (!isCommentAuthor && !isPostAuthor && !me.isAdmin()) {
             throw ApiException.forbidden("You can only delete your own comments");
+        }
+        if (!isCommentAuthor && !isPostAuthor) {
+            String text = comment.getContent();
+            auditLog.record(me, AdminAction.Type.DELETE_COMMENT, "COMMENT", commentId,
+                    "Deleted a comment by " + comment.getAuthor().getFullName() + ": \""
+                            + (text.length() <= 80 ? text : text.substring(0, 77) + "...") + "\"");
         }
         comments.delete(comment);
         posts.adjustCommentCount(postId, -1);
